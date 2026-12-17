@@ -170,8 +170,8 @@ export function MonthlyLedgerView({
             <h1 className="font-display text-xl font-bold text-slate-900">
               PITOGO COMMERCIAL CENTER MONTHLY RENTALS
             </h1>
-            <p className="text-sm text-slate-700">
-              Monthly Payment Report — {formatMonthLabel(monthKey)}
+            <p className="text-sm font-semibold text-slate-700">
+              AS OF {formatMonthLabel(monthKey).toUpperCase()}
             </p>
           </div>
           <div className="text-right text-xs text-slate-600">
@@ -397,11 +397,12 @@ export function MonthlyLedgerView({
               <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                 <th className="px-3.5 py-3 whitespace-nowrap">Room #</th>
                 <th className="px-3.5 py-3 whitespace-nowrap">Name</th>
+                <th className="px-3.5 py-3 text-right whitespace-nowrap">Amortization</th>
                 <th className="px-3.5 py-3 text-right whitespace-nowrap">Amount Due</th>
                 <th className="px-3.5 py-3 text-right whitespace-nowrap">Amount Paid</th>
-                <th className="px-3.5 py-3 text-right whitespace-nowrap">Balance</th>
                 <th className="px-3.5 py-3 whitespace-nowrap">Date Paid</th>
                 <th className="px-3.5 py-3 whitespace-nowrap">OR #</th>
+                <th className="px-3.5 py-3 text-right whitespace-nowrap">Balance</th>
                 <th className="px-3.5 py-3 whitespace-nowrap">Remarks</th>
                 <th className="no-print px-3.5 py-3 text-right whitespace-nowrap">Actions</th>
               </tr>
@@ -409,7 +410,7 @@ export function MonthlyLedgerView({
             <tbody className="divide-y divide-slate-100">
               {filteredRows.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-6 py-12 text-center">
+                  <td colSpan={10} className="px-6 py-12 text-center">
                     <p className="text-sm font-medium text-slate-700">
                       {rows.length === 0
                         ? 'No rooms or tenants listed yet.'
@@ -450,8 +451,13 @@ export function MonthlyLedgerView({
                       <td className="px-3.5 py-2.5 font-medium text-slate-800 whitespace-nowrap">
                         {row.name || <span className="font-normal italic text-slate-400">Vacant</span>}
                       </td>
+                      <td className="px-3.5 py-2.5 text-right font-mono text-sm tabular-nums text-slate-700 whitespace-nowrap">
+                        {row.baseDue > 0 ? formatCurrency(row.baseDue) : <span className="text-slate-300">-</span>}
+                      </td>
                       <td className="px-3.5 py-2.5 text-right font-mono text-sm tabular-nums text-slate-900 whitespace-nowrap">
-                        <div>{formatCurrency(row.amountDue)}</div>
+                        <div>
+                          {row.amountDue > 0 ? formatCurrency(row.amountDue) : <span className="text-slate-300">-</span>}
+                        </div>
                         {row.prevBalance > 0 && (
                           <div className="text-[11px] font-sans text-amber-700">
                             incl. {formatCurrency(row.prevBalance)} prev bal
@@ -473,13 +479,6 @@ export function MonthlyLedgerView({
                           }
                           className="w-28 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-right font-mono text-sm tabular-nums text-slate-900 placeholder:text-slate-300 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
                         />
-                      </td>
-                      <td
-                        className={`px-3.5 py-2.5 text-right font-mono text-sm font-medium tabular-nums whitespace-nowrap ${
-                          row.balance > 0 ? 'text-red-700' : 'text-slate-600'
-                        }`}
-                      >
-                        {formatCurrency(row.balance)}
                       </td>
                       <td className="px-3.5 py-2">
                         <input
@@ -508,6 +507,13 @@ export function MonthlyLedgerView({
                               : 'border-slate-200 bg-white focus:border-teal-600 focus:ring-teal-600/20'
                           }`}
                         />
+                      </td>
+                      <td
+                        className={`px-3.5 py-2.5 text-right font-mono text-sm font-medium tabular-nums whitespace-nowrap ${
+                          row.balance > 0 ? 'text-red-700' : 'text-slate-400'
+                        }`}
+                      >
+                        {row.balance > 0 ? formatCurrency(row.balance) : '-'}
                       </td>
                       <td className="px-3.5 py-2.5 whitespace-nowrap">
                         {row.status === 'Paid' && (
@@ -588,16 +594,20 @@ export function MonthlyLedgerView({
                       ? `Total (${rows.length} rooms)`
                       : `Filtered Total (${filteredRows.length} of ${rows.length})`}
                   </td>
+                  <td className="px-3.5 py-3 text-right font-mono text-sm tabular-nums text-slate-700">
+                    {formatCurrency(filteredRows.reduce((s, r) => s + r.baseDue, 0))}
+                  </td>
                   <td className="px-3.5 py-3 text-right font-mono text-sm tabular-nums">
                     {formatCurrency(filteredRows.reduce((s, r) => s + r.amountDue, 0))}
                   </td>
                   <td className="px-3.5 py-3 text-right font-mono text-sm tabular-nums text-emerald-700">
                     {formatCurrency(filteredRows.reduce((s, r) => s + r.amountPaidNum, 0))}
                   </td>
+                  <td colSpan={2} />
                   <td className="px-3.5 py-3 text-right font-mono text-sm tabular-nums text-red-700">
                     {formatCurrency(filteredRows.reduce((s, r) => s + r.balance, 0))}
                   </td>
-                  <td colSpan={4} />
+                  <td colSpan={2} />
                 </tr>
               </tfoot>
             )}

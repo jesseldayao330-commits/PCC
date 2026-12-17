@@ -71,7 +71,7 @@ export function createMonthLedgerFromRooms(
   return {monthKey, entries, roomOrder};
 }
 
-export const CURRENT_DATA_VERSION = 3;
+export const CURRENT_DATA_VERSION = 4;
 
 export function createDefaultState(): RentalAppState {
   const initialKey = makeMonthKey(START_YEAR, 1);
@@ -193,6 +193,26 @@ export function normalizeState(parsed: Partial<RentalAppState>): RentalAppState 
       for (const entry of Object.values(ledger.entries)) {
         if (entry.baseDue === 2080) {
           entry.baseDue = 2800;
+        }
+      }
+    }
+  }
+
+  if (incomingVersion < 4) {
+    for (const r of rooms) {
+      const isF2 = r.roomNo.toUpperCase().includes('-F2-');
+      const isOccupied = r.name.trim() !== '' && r.name.trim().toUpperCase() !== 'MEEDO';
+      if (isF2 && isOccupied && r.defaultDue === 2800) {
+        r.defaultDue = 2080;
+      }
+    }
+    for (const ledger of Object.values(months)) {
+      for (const entry of Object.values(ledger.entries)) {
+        const isF2 = entry.roomNo.toUpperCase().includes('-F2-');
+        const isOccupied =
+          entry.name.trim() !== '' && entry.name.trim().toUpperCase() !== 'MEEDO';
+        if (isF2 && isOccupied && entry.baseDue === 2800) {
+          entry.baseDue = 2080;
         }
       }
     }

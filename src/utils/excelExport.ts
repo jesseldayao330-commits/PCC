@@ -14,34 +14,37 @@ export interface YearlyRoomRow {
 
 export function exportMonthlyToExcel(monthKey: string, rows: ComputedMonthRow[]): void {
   const monthLabel = formatMonthLabel(monthKey);
+  const totalAmortization = rows.reduce((sum, r) => sum + r.baseDue, 0);
   const totalDue = rows.reduce((sum, r) => sum + r.amountDue, 0);
   const totalPaid = rows.reduce((sum, r) => sum + r.amountPaidNum, 0);
   const totalBalance = rows.reduce((sum, r) => sum + r.balance, 0);
 
   const sheetData: (string | number)[][] = [
     ['PITOGO COMMERCIAL CENTER MONTHLY RENTALS'],
-    [`Monthly Payment Report — ${monthLabel}`],
+    [`AS OF ${monthLabel.toUpperCase()}`],
     [],
     ['Total Due', totalDue, 'Total Paid', totalPaid, 'Total Balance', totalBalance],
     [],
     [
-      'Room #',
-      'Name',
-      'Amount Due',
-      'Amount Paid',
-      'Balance',
-      'Date Paid',
+      'ROOM #',
+      'NAME',
+      'AMORTIZATION',
+      'AMOUNT DUE',
+      'AMOUNT PAID',
+      'DATE PAID',
       'OR #',
-      'Remarks',
+      'BALANCE',
+      'REMARKS',
     ],
     ...rows.map((r) => [
       r.roomNo,
       r.name,
+      r.baseDue > 0 ? r.baseDue : '',
       r.amountDue,
       r.amountPaidRaw.trim() === '' ? '' : r.amountPaidNum,
-      r.balance,
       r.datePaid,
       r.orNo,
+      r.balance,
       r.status === 'Paid'
         ? 'Paid'
         : r.status === 'Partial'
@@ -51,13 +54,14 @@ export function exportMonthlyToExcel(monthKey: string, rows: ComputedMonthRow[])
             : '',
     ]),
     [],
-    ['TOTAL', '', totalDue, totalPaid, totalBalance, '', '', ''],
+    ['TOTAL', '', totalAmortization, totalDue, totalPaid, '', '', totalBalance, ''],
   ];
 
   const ws = XLSX.utils.aoa_to_sheet(sheetData);
   ws['!cols'] = [
     {wch: 12},
     {wch: 26},
+    {wch: 14},
     {wch: 14},
     {wch: 14},
     {wch: 14},

@@ -327,10 +327,10 @@ function exportCsvExcel() {
   const computed = computeAll();
   const k = monthKey(state.selectedYear, state.selectedMonth);
   const rows = computed[k] || [];
-  let csv = '\\uFEFFRoom #,Name,Amount Due,Amount Paid,Balance,Date Paid,OR #,Remarks\\n';
+  let csv = '\\uFEFFROOM #,NAME,AMORTIZATION,AMOUNT DUE,AMOUNT PAID,DATE PAID,OR #,BALANCE,REMARKS\\n';
   rows.forEach(r => {
     const autoRemark = r.status === 'Paid' ? 'Paid' : (r.status === 'Partial' ? 'Partially Paid' : (r.status === 'Unpaid' ? 'Unpaid' : ''));
-    const vals = [r.roomNo, r.name, r.amountDue, r.amountPaidRaw, r.balance, r.datePaid, r.orNo, autoRemark]
+    const vals = [r.roomNo, r.name, r.baseDue > 0 ? r.baseDue : '', r.amountDue, r.amountPaidRaw, r.datePaid, r.orNo, r.balance, autoRemark]
       .map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"');
     csv += vals.join(',') + '\\n';
   });
@@ -364,18 +364,19 @@ function render() {
     document.getElementById('kpi-paid').textContent = fmt(totalPaid);
     document.getElementById('kpi-bal').textContent = fmt(totalBal);
 
-    let html = '<table><thead><tr><th>Room #</th><th>Name</th><th class="num">Amount Due</th><th class="num">Amount Paid</th><th class="num">Balance</th><th>Date Paid</th><th>OR #</th><th>Remarks</th><th class="no-print">Actions</th></tr></thead><tbody>';
+    let html = '<table><thead><tr><th>ROOM #</th><th>NAME</th><th class="num">AMORTIZATION</th><th class="num">AMOUNT DUE</th><th class="num">AMOUNT PAID</th><th>DATE PAID</th><th>OR #</th><th class="num">BALANCE</th><th>REMARKS</th><th class="no-print">Actions</th></tr></thead><tbody>';
     filtered.forEach(r => {
       const autoRemark = r.status === 'Paid' ? 'Paid' : (r.status === 'Partial' ? 'Partially Paid' : (r.status === 'Unpaid' ? 'Unpaid' : '—'));
       const rc = r.status === 'Paid' ? 'status-paid' : (r.status === 'Partial' ? 'status-partial' : (r.status === 'Unpaid' ? 'status-unpaid' : ''));
       html += '<tr>' +
         '<td><strong>' + esc(r.roomNo) + '</strong></td>' +
         '<td>' + (r.name ? esc(r.name) : '<span style="color:#94a3b8;font-style:italic;">Vacant</span>') + '</td>' +
-        '<td class="num">' + fmt(r.amountDue) + (r.prevBalance > 0 ? '<div class="sub-note">+' + fmt(r.prevBalance) + ' prev</div>' : '') + '</td>' +
+        '<td class="num">' + (r.baseDue > 0 ? fmt(r.baseDue) : '-') + '</td>' +
+        '<td class="num">' + (r.amountDue > 0 ? fmt(r.amountDue) : '-') + (r.prevBalance > 0 ? '<div class="sub-note">+' + fmt(r.prevBalance) + ' prev</div>' : '') + '</td>' +
         '<td><input class="cell-input num" type="number" step="0.01" min="0" value="' + esc(r.amountPaidRaw) + '" onchange="updateField(\\'' + r.roomId + '\\',\\'amountPaid\\',this.value)" /></td>' +
-        '<td class="num">' + fmt(r.balance) + '</td>' +
         '<td><input class="cell-input" type="date" value="' + esc(r.datePaid) + '" onchange="updateField(\\'' + r.roomId + '\\',\\'datePaid\\',this.value)" /></td>' +
         '<td><input class="cell-input" type="text" value="' + esc(r.orNo) + '" placeholder="OR #" onchange="updateField(\\'' + r.roomId + '\\',\\'orNo\\',this.value)" /></td>' +
+        '<td class="num">' + (r.balance > 0 ? fmt(r.balance) : '-') + '</td>' +
         '<td class="' + rc + '">' + autoRemark + '</td>' +
         '<td class="no-print" style="white-space:nowrap;"><button class="btn" onclick="editRoom(\\'' + r.roomId + '\\')">Edit</button> <button class="btn" onclick="deleteRoom(\\'' + r.roomId + '\\')">Delete</button></td>' +
         '</tr>';

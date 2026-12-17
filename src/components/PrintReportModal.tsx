@@ -105,10 +105,12 @@ export function PrintReportModal({
     window.print();
   };
 
+  const totalAmortization = monthRows.reduce((s, r) => s + r.baseDue, 0);
+
   const handleDownloadPrintableReport = () => {
     const title =
       mode === 'monthly'
-        ? `Monthly Payment Report — ${formatMonthLabel(monthKey)}`
+        ? `AS OF ${formatMonthLabel(monthKey).toUpperCase()}`
         : `Yearly Payment Summary — ${selectedYear} (January to December)`;
 
     let bodyHtml = '';
@@ -127,12 +129,13 @@ export function PrintReportModal({
           return `<tr>
             <td class="mono bold">${escapeHtml(r.roomNo)}</td>
             <td>${r.name ? escapeHtml(r.name) : '<span class="muted">Vacant</span>'}</td>
-            <td class="num">${escapeHtml(formatCurrency(r.amountDue))}</td>
-            <td class="num">${r.amountPaidRaw.trim() === '' ? '' : escapeHtml(formatCurrency(r.amountPaidNum))}</td>
-            <td class="num ${r.balance > 0 ? 'unpaid' : ''}">${escapeHtml(formatCurrency(r.balance))}</td>
+            <td class="num">${r.baseDue > 0 ? escapeHtml(formatNumber(r.baseDue)) : ''}</td>
+            <td class="num">${r.amountDue > 0 ? escapeHtml(formatNumber(r.amountDue)) : '-'}</td>
+            <td class="num">${r.amountPaidRaw.trim() === '' ? '-' : escapeHtml(formatNumber(r.amountPaidNum))}</td>
             <td class="mono">${escapeHtml(r.datePaid)}</td>
             <td class="mono">${escapeHtml(r.orNo)}</td>
-            <td class="${remClass}">${escapeHtml(rem)}</td>
+            <td class="num ${r.balance > 0 ? 'unpaid' : ''}">${r.balance > 0 ? escapeHtml(formatNumber(r.balance)) : '-'}</td>
+            <td class="${remClass}">${r.status === 'No Due' ? '' : escapeHtml(rem.toUpperCase())}</td>
           </tr>`;
         })
         .join('');
@@ -146,24 +149,27 @@ export function PrintReportModal({
         <table>
           <thead>
             <tr>
-              <th>Room #</th>
-              <th>Name</th>
-              <th class="num">Amount Due</th>
-              <th class="num">Amount Paid</th>
-              <th class="num">Balance</th>
-              <th>Date Paid</th>
+              <th>ROOM #</th>
+              <th>NAME</th>
+              <th class="num">AMORTIZATION</th>
+              <th class="num">AMOUNT DUE</th>
+              <th class="num">AMOUNT PAID</th>
+              <th>DATE PAID</th>
               <th>OR #</th>
-              <th>Remarks</th>
+              <th class="num">BALANCE</th>
+              <th>REMARKS</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
           <tfoot>
             <tr>
               <td colspan="2"><strong>TOTAL (${monthRows.length} rooms)</strong></td>
-              <td class="num"><strong>${escapeHtml(formatCurrency(totalDue))}</strong></td>
-              <td class="num paid"><strong>${escapeHtml(formatCurrency(totalPaid))}</strong></td>
-              <td class="num unpaid"><strong>${escapeHtml(formatCurrency(totalBalance))}</strong></td>
-              <td colspan="3"></td>
+              <td class="num"><strong>${escapeHtml(formatNumber(totalAmortization))}</strong></td>
+              <td class="num"><strong>${escapeHtml(formatNumber(totalDue))}</strong></td>
+              <td class="num paid"><strong>${escapeHtml(formatNumber(totalPaid))}</strong></td>
+              <td colspan="2"></td>
+              <td class="num unpaid"><strong>${escapeHtml(formatNumber(totalBalance))}</strong></td>
+              <td></td>
             </tr>
           </tfoot>
         </table>
@@ -347,9 +353,9 @@ export function PrintReportModal({
             <h1 className="font-display text-lg font-bold text-slate-900">
               PITOGO COMMERCIAL CENTER MONTHLY RENTALS
             </h1>
-            <p className="text-sm text-slate-700">
+            <p className="text-sm font-semibold text-slate-700">
               {mode === 'monthly'
-                ? `Monthly Payment Report — ${formatMonthLabel(monthKey)}`
+                ? `AS OF ${formatMonthLabel(monthKey).toUpperCase()}`
                 : `Yearly Payment Summary — ${selectedYear} (January to December)`}
             </p>
           </div>
@@ -382,15 +388,16 @@ export function PrintReportModal({
             <div className="overflow-x-auto print:overflow-visible">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="bg-slate-100 text-slate-700">
-                    <th className="border border-slate-300 px-2.5 py-2">Room #</th>
-                    <th className="border border-slate-300 px-2.5 py-2">Name</th>
-                    <th className="border border-slate-300 px-2.5 py-2 text-right">Amount Due</th>
-                    <th className="border border-slate-300 px-2.5 py-2 text-right">Amount Paid</th>
-                    <th className="border border-slate-300 px-2.5 py-2 text-right">Balance</th>
-                    <th className="border border-slate-300 px-2.5 py-2">Date Paid</th>
+                  <tr className="bg-slate-100 text-slate-800">
+                    <th className="border border-slate-300 px-2.5 py-2">ROOM #</th>
+                    <th className="border border-slate-300 px-2.5 py-2">NAME</th>
+                    <th className="border border-slate-300 px-2.5 py-2 text-right">AMORTIZATION</th>
+                    <th className="border border-slate-300 px-2.5 py-2 text-right">AMOUNT DUE</th>
+                    <th className="border border-slate-300 px-2.5 py-2 text-right">AMOUNT PAID</th>
+                    <th className="border border-slate-300 px-2.5 py-2">DATE PAID</th>
                     <th className="border border-slate-300 px-2.5 py-2">OR #</th>
-                    <th className="border border-slate-300 px-2.5 py-2">Remarks</th>
+                    <th className="border border-slate-300 px-2.5 py-2 text-right">BALANCE</th>
+                    <th className="border border-slate-300 px-2.5 py-2">REMARKS</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -403,23 +410,26 @@ export function PrintReportModal({
                         {r.name || <span className="italic text-slate-400">Vacant</span>}
                       </td>
                       <td className="border border-slate-300 px-2.5 py-1.5 text-right font-mono tabular-nums">
-                        {formatCurrency(r.amountDue)}
+                        {r.baseDue > 0 ? formatNumber(r.baseDue) : ''}
                       </td>
                       <td className="border border-slate-300 px-2.5 py-1.5 text-right font-mono tabular-nums">
-                        {r.amountPaidRaw.trim() === '' ? '' : formatCurrency(r.amountPaidNum)}
+                        {r.amountDue > 0 ? formatNumber(r.amountDue) : '-'}
                       </td>
-                      <td
-                        className={`border border-slate-300 px-2.5 py-1.5 text-right font-mono tabular-nums ${
-                          r.balance > 0 ? 'font-semibold text-red-700' : ''
-                        }`}
-                      >
-                        {formatCurrency(r.balance)}
+                      <td className="border border-slate-300 px-2.5 py-1.5 text-right font-mono tabular-nums">
+                        {r.amountPaidRaw.trim() === '' ? '-' : formatNumber(r.amountPaidNum)}
                       </td>
                       <td className="border border-slate-300 px-2.5 py-1.5 font-mono">
                         {r.datePaid}
                       </td>
                       <td className="border border-slate-300 px-2.5 py-1.5 font-mono">
                         {r.orNo}
+                      </td>
+                      <td
+                        className={`border border-slate-300 px-2.5 py-1.5 text-right font-mono tabular-nums ${
+                          r.balance > 0 ? 'font-semibold text-red-700' : ''
+                        }`}
+                      >
+                        {r.balance > 0 ? formatNumber(r.balance) : '-'}
                       </td>
                       <td
                         className={`border border-slate-300 px-2.5 py-1.5 font-semibold ${
@@ -432,7 +442,7 @@ export function PrintReportModal({
                                 : 'text-slate-400 font-normal'
                         }`}
                       >
-                        {getRemarkLabel(r.status)}
+                        {r.status === 'No Due' ? '' : getRemarkLabel(r.status)}
                       </td>
                     </tr>
                   ))}
@@ -443,15 +453,19 @@ export function PrintReportModal({
                       TOTAL ({monthRows.length} rooms)
                     </td>
                     <td className="border border-slate-300 px-2.5 py-2 text-right font-mono tabular-nums">
-                      {formatCurrency(totalDue)}
+                      {formatNumber(totalAmortization)}
+                    </td>
+                    <td className="border border-slate-300 px-2.5 py-2 text-right font-mono tabular-nums">
+                      {formatNumber(totalDue)}
                     </td>
                     <td className="border border-slate-300 px-2.5 py-2 text-right font-mono tabular-nums text-emerald-700">
-                      {formatCurrency(totalPaid)}
+                      {formatNumber(totalPaid)}
                     </td>
+                    <td colSpan={2} className="border border-slate-300 px-2.5 py-2" />
                     <td className="border border-slate-300 px-2.5 py-2 text-right font-mono tabular-nums text-red-700">
-                      {formatCurrency(totalBalance)}
+                      {formatNumber(totalBalance)}
                     </td>
-                    <td colSpan={3} className="border border-slate-300 px-2.5 py-2" />
+                    <td className="border border-slate-300 px-2.5 py-2" />
                   </tr>
                 </tfoot>
               </table>
